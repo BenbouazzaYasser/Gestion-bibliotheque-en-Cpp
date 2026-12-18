@@ -8,7 +8,6 @@ CONFIG += c++17
 
 SOURCES += \
     adherent.cpp \
-    database.cpp \
     emprunt.cpp \
     livre.cpp \
     main.cpp \
@@ -16,7 +15,6 @@ SOURCES += \
 
 HEADERS += \
     adherent.h \
-    database.h \
     emprunt.h \
     livre.h \
     mainwindow.h

@@ -45,7 +45,7 @@
        <rect>
         <x>540</x>
         <y>90</y>
-        <width>61</width>
+        <width>91</width>
         <height>31</height>
        </rect>
       </property>
@@ -54,7 +54,7 @@
 background-color: rgb(0, 85, 0);</string>
       </property>
       <property name="text">
-       <string>Submit</string>
+       <string>Ajouter</string>
       </property>
      </widget>
      <widget class="QLineEdit" name="titre">
@@ -175,13 +175,267 @@ color: rgb(255, 255, 255);</string>
     </widget>
     <widget class="QWidget" name="tab_2">
      <attribute name="title">
-      <string>Adherants</string>
+      <string>Adherents</string>
      </attribute>
+     <widget class="QTableView" name="tableViewAdherents">
+      <property name="geometry">
+       <rect>
+        <x>5</x>
+        <y>151</y>
+        <width>951</width>
+        <height>511</height>
+       </rect>
+      </property>
+     </widget>
+     <widget class="QPushButton" name="addAdherent">
+      <property name="geometry">
+       <rect>
+        <x>615</x>
+        <y>90</y>
+        <width>91</width>
+        <height>31</height>
+       </rect>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">color: rgb(255, 255, 255);
+background-color: rgb(0, 85, 0);</string>
+      </property>
+      <property name="text">
+       <string>Ajouter</string>
+      </property>
+     </widget>
+     <widget class="QLineEdit" name="nomAdherent">
+      <property name="geometry">
+       <rect>
+        <x>150</x>
+        <y>10</y>
+        <width>451</width>
+        <height>31</height>
+       </rect>
+      </property>
+     </widget>
+     <widget class="QLabel" name="labelNom">
+      <property name="geometry">
+       <rect>
+        <x>50</x>
+        <y>10</y>
+        <width>63</width>
+        <height>20</height>
+       </rect>
+      </property>
+      <property name="text">
+       <string>Nom</string>
+      </property>
+     </widget>
+     <widget class="QLineEdit" name="prenomAdherent">
+      <property name="geometry">
+       <rect>
+        <x>150</x>
+        <y>50</y>
+        <width>451</width>
+        <height>31</height>
+       </rect>
+      </property>
+     </widget>
+     <widget class="QLabel" name="labelPrenom">
+      <property name="geometry">
+       <rect>
+        <x>50</x>
+        <y>50</y>
+        <width>63</width>
+        <height>20</height>
+       </rect>
+      </property>
+      <property name="text">
+       <string>Prenom</string>
+      </property>
+     </widget>
+     <widget class="QLabel" name="labelEmail">
+      <property name="geometry">
+       <rect>
+        <x>50</x>
+        <y>90</y>
+        <width>63</width>
+        <height>20</height>
+       </rect>
+      </property>
+      <property name="text">
+       <string>Email</string>
+      </property>
+     </widget>
+     <widget class="QLineEdit" name="emailAdherent">
+      <property name="geometry">
+       <rect>
+        <x>150</x>
+        <y>90</y>
+        <width>451</width>
+        <height>31</height>
+       </rect>
+      </property>
+     </widget>
+     <widget class="QLabel" name="labelAdherent">
+      <property name="geometry">
+       <rect>
+        <x>10</x>
+        <y>670</y>
+        <width>400</width>
+        <height>31</height>
+       </rect>
+      </property>
+      <property name="text">
+       <string>[+]Status</string>
+      </property>
+     </widget>
+     <widget class="QPushButton" name="supprimerAdherent">
+      <property name="geometry">
+       <rect>
+        <x>790</x>
+        <y>670</y>
+        <width>161</width>
+        <height>31</height>
+       </rect>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">background-color: rgb(170, 0, 0);
+color: rgb(255, 255, 255);</string>
+      </property>
+      <property name="text">
+       <string>Supprimer adherent</string>
+      </property>
+     </widget>
     </widget>
     <widget class="QWidget" name="tab_3">
      <attribute name="title">
-      <string>Page</string>
+      <string>Emprunts</string>
      </attribute>
+     <widget class="QTableView" name="tableViewEmprunts">
+      <property name="geometry">
+       <rect>
+        <x>5</x>
+        <y>151</y>
+        <width>951</width>
+        <height>511</height>
+       </rect>
+      </property>
+     </widget>
+     <widget class="QPushButton" name="emprunter">
+      <property name="geometry">
+       <rect>
+        <x>540</x>
+        <y>90</y>
+        <width>111</width>
+        <height>31</height>
+       </rect>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">color: rgb(255, 255, 255);
+background-color: rgb(0, 85, 0);</string>
+      </property>
+      <property name="text">
+       <string>Emprunter</string>
+      </property>
+     </widget>
+     <widget class="QLabel" name="labelIdLivre">
+      <property name="geometry">
+       <rect>
+        <x>50</x>
+        <y>10</y>
+        <width>91</width>
+        <height>20</height>
+       </rect>
+      </property>
+      <property name="text">
+       <string>Id Livre</string>
+      </property>
+     </widget>
+     <widget class="QSpinBox" name="spinLivre">
+      <property name="geometry">
+       <rect>
+        <x>150</x>
+        <y>10</y>
+        <width>171</width>
+        <height>31</height>
+       </rect>
+      </property>
+      <property name="minimum">
+       <number>1</number>
+      </property>
+      <property name="maximum">
+       <number>9999</number>
+      </property>
+     </widget>
+     <widget class="QLabel" name="labelIdAdherent">
+      <property name="geometry">
+       <rect>
+        <x>50</x>
+        <y>50</y>
+        <width>91</width>
+        <height>20</height>
+       </rect>
+      </property>
+      <property name="text">
+       <string>Id Adherent</string>
+      </property>
+     </widget>
+     <widget class="QSpinBox" name="spinAdherent">
+      <property name="geometry">
+       <rect>
+        <x>150</x>
+        <y>50</y>
+        <width>171</width>
+        <height>31</height>
+       </rect>
+      </property>
+      <property name="minimum">
+       <number>1</number>
+      </property>
+      <property name="maximum">
+       <number>9999</number>
+      </property>
+     </widget>
+     <widget class="QLabel" name="labelDate">
+      <property name="geometry">
+       <rect>
+        <x>50</x>
+        <y>97</y>
+        <width>401</width>
+        <height>20</height>
+       </rect>
+      </property>
+      <property name="text">
+       <string>Date d'emprunt : aujourd'hui (automatique)</string>
+      </property>
+     </widget>
+     <widget class="QLabel" name="labelEmprunt">
+      <property name="geometry">
+       <rect>
+        <x>10</x>
+        <y>670</y>
+        <width>400</width>
+        <height>31</height>
+       </rect>
+      </property>
+      <property name="text">
+       <string>[+]Status</string>
+      </property>
+     </widget>
+     <widget class="QPushButton" name="retourner">
+      <property name="geometry">
+       <rect>
+        <x>790</x>
+        <y>670</y>
+        <width>161</width>
+        <height>31</height>
+       </rect>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">color: rgb(255, 255, 255);
+background-color: rgb(0, 85, 0);</string>
+      </property>
+      <property name="text">
+       <string>Retourner livre</string>
+      </property>
+     </widget>
     </widget>
    </widget>
   </widget>

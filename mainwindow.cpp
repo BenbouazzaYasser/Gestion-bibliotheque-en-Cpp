@@ -1,9 +1,13 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 
+#include <QDate>
 #include <QHeaderView>
+#include <QSqlError>
+#include <QSqlQuery>
 
-// Constructeur : on prepare la fenetre, les boutons et la base.
+// Constructeur : on prepare la fenetre, les boutons, puis on ouvre la base
+// et on cree les tables directement ici (pas de classe Database).
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWindow)
 {
     // On cree les widgets depuis mainwindow.ui.
@@ -11,49 +15,64 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
 
     // On relie chaque bouton a sa fonction.
     connect(ui->supprimerLivre, &QPushButton::clicked, this, &MainWindow::onSupprimerLivreClicked);
-    connect(ui->tableView, &QTableView::activated, this, &MainWindow::onTableViewActivated);
     connect(ui->Add, &QPushButton::clicked, this, &MainWindow::onAddClicked);
+    connect(ui->addAdherent, &QPushButton::clicked, this, &MainWindow::onAddAdherentClicked);
+    connect(ui->supprimerAdherent, &QPushButton::clicked, this, &MainWindow::onSupprimerAdherentClicked);
+    connect(ui->emprunter, &QPushButton::clicked, this, &MainWindow::onEmprunterClicked);
+    connect(ui->retourner, &QPushButton::clicked, this, &MainWindow::onRetournerClicked);
 
-    // On ouvre la base et on cree la table si besoin.
-    if (!db.ouvrir()) {
-        ui->label->setText("Failed to open database: " + db.getErreur());
-    } else if (!db.creerTables()) {
-        ui->label->setText("db not created: " + db.getErreur());
+    // --- Ouverture de la base SQLite (fichier livres.db) ---
+    db = QSqlDatabase::addDatabase("QSQLITE"); // QSQLITE = le pilote Qt pour SQLite.
+    db.setDatabaseName("livres.db");
+
+    if (!db.open()) {
+        ui->label->setText("Failed to open database: " + db.lastError().text());
     } else {
-        ui->label->setText("db table created");
+        // --- Creation des tables si elles n'existent pas encore ---
+        QSqlQuery query(db);
+        bool tablesOk = query.exec("CREATE TABLE IF NOT EXISTS Livres(Id INTEGER PRIMARY KEY AUTOINCREMENT, Titre TEXT, Auteur TEXT, Disponibilite TEXT);")
+                        && query.exec("CREATE TABLE IF NOT EXISTS Adherents(Id INTEGER PRIMARY KEY AUTOINCREMENT, Nom TEXT, Prenom TEXT, Email TEXT);")
+                        // DateRetour reste vide tant que le livre n'est pas retourne.
+                        && query.exec("CREATE TABLE IF NOT EXISTS Emprunts(Id INTEGER PRIMARY KEY AUTOINCREMENT, IdLivre INTEGER, IdAdherent INTEGER, DateEmprunt TEXT, DateRetour TEXT);");
+
+        if (!tablesOk) {
+            ui->label->setText("db not created: " + query.lastError().text());
+        } else {
+            ui->label->setText("db table created");
+        }
     }
 
-    // Le modele garde les lignes du SELECT.
+    // Les modeles gardent les lignes des SELECT.
     modele = new QSqlQueryModel(this);
+    modeleAdherents = new QSqlQueryModel(this);
+    modeleEmprunts = new QSqlQueryModel(this);
     ui->tableView->setModel(modele);
+    ui->tableViewAdherents->setModel(modeleAdherents);
+    ui->tableViewEmprunts->setModel(modeleEmprunts);
     rafraichirLivres();
+    rafraichirAdherents();
+    rafraichirEmprunts();
 }
 
-// Destructeur : on supprime les widgets de Qt Designer.
+// Destructeur : on ferme la base et on supprime les widgets de Qt Designer.
 MainWindow::~MainWindow()
 {
+    if (db.isOpen()) {
+        db.close();
+    }
     delete ui;
 }
 
-// On lit le formulaire et on ajoute un livre.
+// On lit le formulaire et on ajoute un livre (requete SQL directe).
 void MainWindow::onAddClicked()
 {
     // trimmed() enleve les espaces avant et apres.
     QString titre = ui->titre->text().trimmed();
     QString auteur = ui->auteur->text().trimmed();
 
-    // Si le titre est vide, on stop.
-    if (titre.isEmpty()) {
-        return;
-    }
-
-    // Si l'auteur est vide, on stop.
-    if (auteur.isEmpty()) {
-        return;
-    }
-
     // Si ni Oui ni Non est selectionne, on stop.
     if (!ui->radioButton->isChecked() && !ui->radioButton_2->isChecked()) {
+        ui->label->setText("Choisis une disponibilite (Oui ou Non).");
         return;
     }
 
@@ -64,12 +83,19 @@ void MainWindow::onAddClicked()
     Livre livre(titre, auteur, dispo);
 
     if (!livre.estValide()) {
+        ui->label->setText("Titre et auteur obligatoires.");
         return;
     }
 
-    // On ajoute le livre avec Database.
-    if (!db.ajouterLivre(livre)) {
-        ui->label->setText(db.getErreur());
+    // INSERT direct dans la table Livres.
+    QSqlQuery query(db);
+    query.prepare("INSERT INTO Livres(Titre, Auteur, Disponibilite) VALUES(:titre, :auteur, :disponibilite)");
+    query.bindValue(":titre", livre.getTitre());
+    query.bindValue(":auteur", livre.getAuteur());
+    query.bindValue(":disponibilite", livre.getDisponibiliteTexte());
+
+    if (!query.exec()) {
+        ui->label->setText(query.lastError().text());
         return;
     }
 
@@ -77,23 +103,18 @@ void MainWindow::onAddClicked()
     rafraichirLivres();
     ui->titre->clear();
     ui->auteur->clear();
+    ui->label->setText("Livre ajoute.");
 }
 
-// Relie au tableau, mais pas encore utilise.
-void MainWindow::onTableViewActivated(const QModelIndex &index)
-{
-    (void) index;
-}
-
-// On supprime le livre de la ligne selectionnee.
-void MainWindow::onSupprimerLivreClicked()
+// On lit l'Id (colonne 0) de la ligne selectionnee.
+int MainWindow::getIdSelectionne(QTableView *table)
 {
     // currentIndex() = la cellule selectionnee.
-    QModelIndex index = ui->tableView->currentIndex();
+    QModelIndex index = table->currentIndex();
 
     // Pas de ligne selectionnee : on ne fait rien.
     if (!index.isValid()) {
-        return;
+        return -1;
     }
 
     // Colonne 0 = Id. On reste sur la meme ligne.
@@ -104,24 +125,268 @@ void MainWindow::onSupprimerLivreClicked()
 
     // Si ce n'est pas un entier valide, on ne fait rien.
     if (!ok) {
-        return;
+        return -1;
     }
 
-    // On supprime avec Database.
-    if (!db.supprimerLivre(id)) {
-        ui->label->setText(db.getErreur());
-        return;
-    }
-
-    // On rafraichit le tableau.
-    rafraichirLivres();
+    return id;
 }
 
-// On lance SELECT * FROM Livres et on met le resultat dans le tableau.
+// Compte les emprunts non retournes pour un livre ou un adherent. -1 si erreur.
+int MainWindow::compterEmpruntsEnCours(const QString &colonne, int id, QString &erreur)
+{
+    QSqlQuery query(db);
+    query.prepare("SELECT COUNT(*) FROM Emprunts WHERE " + colonne + " = :id AND (DateRetour IS NULL OR DateRetour = '')");
+    query.bindValue(":id", id);
+
+    if (!query.exec() || !query.next()) {
+        erreur = query.lastError().text();
+        return -1;
+    }
+
+    return query.value(0).toInt();
+}
+
+// On supprime le livre de la ligne selectionnee (sauf s'il est emprunte).
+void MainWindow::onSupprimerLivreClicked()
+{
+    int id = getIdSelectionne(ui->tableView);
+    if (id < 0) {
+        return;
+    }
+
+    // Pas de suppression pendant un emprunt en cours.
+    QString erreur;
+    int enCours = compterEmpruntsEnCours("IdLivre", id, erreur);
+    if (enCours < 0) {
+        ui->label->setText(erreur);
+        return;
+    }
+    if (enCours > 0) {
+        ui->label->setText("Impossible de supprimer : ce livre est emprunte.");
+        return;
+    }
+
+    QSqlQuery query(db);
+    query.prepare("DELETE FROM Livres WHERE Id = :id");
+    query.bindValue(":id", id);
+
+    if (!query.exec()) {
+        ui->label->setText(query.lastError().text());
+        return;
+    }
+
+    rafraichirLivres();
+    ui->label->setText("Livre supprime.");
+}
+
+// On lit le formulaire et on ajoute un adherent (requete SQL directe).
+void MainWindow::onAddAdherentClicked()
+{
+    QString nom = ui->nomAdherent->text().trimmed();
+    QString prenom = ui->prenomAdherent->text().trimmed();
+    QString email = ui->emailAdherent->text().trimmed();
+
+    Adherent adherent(nom, prenom, email);
+
+    if (!adherent.estValide()) {
+        ui->labelAdherent->setText("Nom et prenom obligatoires.");
+        return;
+    }
+
+    QSqlQuery query(db);
+    query.prepare("INSERT INTO Adherents(Nom, Prenom, Email) VALUES(:nom, :prenom, :email)");
+    query.bindValue(":nom", adherent.getNom());
+    query.bindValue(":prenom", adherent.getPrenom());
+    query.bindValue(":email", adherent.getEmail());
+
+    if (!query.exec()) {
+        ui->labelAdherent->setText(query.lastError().text());
+        return;
+    }
+
+    rafraichirAdherents();
+    ui->nomAdherent->clear();
+    ui->prenomAdherent->clear();
+    ui->emailAdherent->clear();
+    ui->labelAdherent->setText("Adherent ajoute.");
+}
+
+// On supprime l'adherent de la ligne selectionnee (sauf s'il a un emprunt en cours).
+void MainWindow::onSupprimerAdherentClicked()
+{
+    int id = getIdSelectionne(ui->tableViewAdherents);
+    if (id < 0) {
+        return;
+    }
+
+    QString erreur;
+    int enCours = compterEmpruntsEnCours("IdAdherent", id, erreur);
+    if (enCours < 0) {
+        ui->labelAdherent->setText(erreur);
+        return;
+    }
+    if (enCours > 0) {
+        ui->labelAdherent->setText("Impossible de supprimer : cet adherent a un emprunt en cours.");
+        return;
+    }
+
+    QSqlQuery query(db);
+    query.prepare("DELETE FROM Adherents WHERE Id = :id");
+    query.bindValue(":id", id);
+
+    if (!query.exec()) {
+        ui->labelAdherent->setText(query.lastError().text());
+        return;
+    }
+
+    rafraichirAdherents();
+    ui->labelAdherent->setText("Adherent supprime.");
+}
+
+// On emprunte le livre (date d'aujourd'hui) : sequence de requetes SQL directe.
+void MainWindow::onEmprunterClicked()
+{
+    int idLivre = ui->spinLivre->value();
+    int idAdherent = ui->spinAdherent->value();
+    QString aujourdhui = QDate::currentDate().toString("yyyy-MM-dd");
+
+    Emprunt emprunt(idLivre, idAdherent, aujourdhui);
+
+    if (!emprunt.estValide()) {
+        ui->labelEmprunt->setText("Ids de livre et d'adherent invalides.");
+        return;
+    }
+
+    // 1) Le livre doit exister et etre disponible.
+    QSqlQuery check(db);
+    check.prepare("SELECT Disponibilite FROM Livres WHERE Id = :idLivre");
+    check.bindValue(":idLivre", idLivre);
+
+    if (!check.exec()) {
+        ui->labelEmprunt->setText(check.lastError().text());
+        return;
+    }
+    if (!check.next()) {
+        ui->labelEmprunt->setText("Livre introuvable (id " + QString::number(idLivre) + ").");
+        return;
+    }
+    if (check.value(0).toString() != "Oui") {
+        ui->labelEmprunt->setText("Ce livre est deja emprunte.");
+        return;
+    }
+
+    // 2) L'adherent doit exister.
+    QSqlQuery checkAdherent(db);
+    checkAdherent.prepare("SELECT Id FROM Adherents WHERE Id = :idAdherent");
+    checkAdherent.bindValue(":idAdherent", idAdherent);
+
+    if (!checkAdherent.exec()) {
+        ui->labelEmprunt->setText(checkAdherent.lastError().text());
+        return;
+    }
+    if (!checkAdherent.next()) {
+        ui->labelEmprunt->setText("Adherent introuvable (id " + QString::number(idAdherent) + ").");
+        return;
+    }
+
+    // 3) On insere l'emprunt (sans date de retour pour l'instant).
+    QSqlQuery query(db);
+    query.prepare("INSERT INTO Emprunts(IdLivre, IdAdherent, DateEmprunt, DateRetour) VALUES(:idLivre, :idAdherent, :dateEmprunt, '')");
+    query.bindValue(":idLivre", idLivre);
+    query.bindValue(":idAdherent", idAdherent);
+    query.bindValue(":dateEmprunt", aujourdhui);
+
+    if (!query.exec()) {
+        ui->labelEmprunt->setText(query.lastError().text());
+        return;
+    }
+
+    // 4) Le livre passe en indisponible.
+    QSqlQuery update(db);
+    update.prepare("UPDATE Livres SET Disponibilite = 'Non' WHERE Id = :idLivre");
+    update.bindValue(":idLivre", idLivre);
+
+    if (!update.exec()) {
+        ui->labelEmprunt->setText(update.lastError().text());
+        return;
+    }
+
+    // Le livre devient indisponible : on rafraichit aussi l'onglet Livres.
+    rafraichirEmprunts();
+    rafraichirLivres();
+    ui->labelEmprunt->setText("Livre emprunte.");
+}
+
+// On retourne le livre de l'emprunt selectionne.
+void MainWindow::onRetournerClicked()
+{
+    int id = getIdSelectionne(ui->tableViewEmprunts);
+    if (id < 0) {
+        ui->labelEmprunt->setText("Selectionne un emprunt dans le tableau.");
+        return;
+    }
+
+    // 1) On retrouve le livre de cet emprunt et on verifie qu'il n'est pas deja retourne.
+    QSqlQuery check(db);
+    check.prepare("SELECT IdLivre, DateRetour FROM Emprunts WHERE Id = :id");
+    check.bindValue(":id", id);
+
+    if (!check.exec()) {
+        ui->labelEmprunt->setText(check.lastError().text());
+        return;
+    }
+    if (!check.next()) {
+        ui->labelEmprunt->setText("Emprunt introuvable (id " + QString::number(id) + ").");
+        return;
+    }
+    if (!check.value(1).toString().isEmpty()) {
+        ui->labelEmprunt->setText("Cet emprunt est deja retourne.");
+        return;
+    }
+
+    int idLivre = check.value(0).toInt();
+
+    // 2) On remplit la date de retour avec aujourd'hui (format yyyy-MM-dd).
+    QSqlQuery query(db);
+    query.prepare("UPDATE Emprunts SET DateRetour = :dateRetour WHERE Id = :id");
+    query.bindValue(":dateRetour", QDate::currentDate().toString("yyyy-MM-dd"));
+    query.bindValue(":id", id);
+
+    if (!query.exec()) {
+        ui->labelEmprunt->setText(query.lastError().text());
+        return;
+    }
+
+    // 3) Le livre redevient disponible.
+    QSqlQuery update(db);
+    update.prepare("UPDATE Livres SET Disponibilite = 'Oui' WHERE Id = :idLivre");
+    update.bindValue(":idLivre", idLivre);
+
+    if (!update.exec()) {
+        ui->labelEmprunt->setText(update.lastError().text());
+        return;
+    }
+
+    rafraichirEmprunts();
+    rafraichirLivres();
+    ui->labelEmprunt->setText("Livre retourne.");
+}
+
+// On lance les SELECT et on met les resultats dans les tableaux.
 void MainWindow::rafraichirLivres()
 {
-    modele->setQuery("SELECT * FROM Livres", db.getDb());
-
-    // On etire les colonnes pour remplir la largeur.
+    modele->setQuery("SELECT * FROM Livres", db);
     ui->tableView->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+}
+
+void MainWindow::rafraichirAdherents()
+{
+    modeleAdherents->setQuery("SELECT * FROM Adherents", db);
+    ui->tableViewAdherents->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+}
+
+void MainWindow::rafraichirEmprunts()
+{
+    modeleEmprunts->setQuery("SELECT * FROM Emprunts", db);
+    ui->tableViewEmprunts->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
 }
