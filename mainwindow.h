@@ -2,9 +2,14 @@
 #pragma once
 
 #include <QMainWindow>
+#include <QSqlDatabase>
 #include <QSqlQueryModel>
+#include <QString>
+#include <QTableView>
 
-#include "database.h"
+#include "adherent.h"
+#include "emprunt.h"
+#include "livre.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -12,7 +17,8 @@ class MainWindow;
 }
 QT_END_NAMESPACE
 
-// Fenetre principale : fait le lien entre les widgets, Livre et Database.
+// Fenetre principale : interface + requetes SQL directes (pas de classe Database).
+// Seuls Livre/Adherent/Emprunt sont des classes metier OOP.
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
@@ -22,20 +28,40 @@ public:
     ~MainWindow();
 
 private slots:
-    // Quand on clique sur Submit.
+    // Quand on clique sur Submit (onglet Livres).
     void onAddClicked();
-
-    // Quand on active une ligne du tableau.
-    void onTableViewActivated(const QModelIndex &index);
 
     // Quand on clique sur Supprimer livre.
     void onSupprimerLivreClicked();
 
-private:
-    // Relit la table et met a jour le tableau.
-    void rafraichirLivres();
+    // Quand on clique sur Submit (onglet Adherents).
+    void onAddAdherentClicked();
 
-    Ui::MainWindow *ui;       // Les widgets de Qt Designer.
-    Database db;              // La connexion et les requetes.
-    QSqlQueryModel *modele;   // Les donnees affichees dans le tableau.
+    // Quand on clique sur Supprimer adherent.
+    void onSupprimerAdherentClicked();
+
+    // Quand on clique sur Emprunter (onglet Emprunts).
+    void onEmprunterClicked();
+
+    // Quand on clique sur Retourner livre.
+    void onRetournerClicked();
+
+private:
+    // Relit les tables et met a jour les tableaux.
+    void rafraichirLivres();
+    void rafraichirAdherents();
+    void rafraichirEmprunts();
+
+    // Lit l'Id (colonne 0) de la ligne selectionnee dans un tableau. -1 si rien/illisible.
+    int getIdSelectionne(QTableView *table);
+
+    // Compte les emprunts en cours (date de retour vide) pour un livre ou un adherent.
+    // colonne = "IdLivre" ou "IdAdherent". erreur est mis a jour si la requete echoue.
+    int compterEmpruntsEnCours(const QString &colonne, int id, QString &erreur);
+
+    Ui::MainWindow *ui;              // Les widgets de Qt Designer.
+    QSqlDatabase db;                 // La connexion SQLite (ouverte ici, directement).
+    QSqlQueryModel *modele;          // Livres affiches.
+    QSqlQueryModel *modeleAdherents; // Adherents affiches.
+    QSqlQueryModel *modeleEmprunts;  // Emprunts affiches.
 };

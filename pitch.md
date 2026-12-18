@@ -1,90 +1,75 @@
-# Pitch du projet - Gestion de livres
+# Pitch du projet - Gestion de livres (version SQLite)
 
 ## Pitch rapide (2 minutes)
 
-Bonjour, mon projet est une application desktop de gestion de livres en C++ avec Qt et SQLite.
+Bonjour, mon projet est une application desktop de gestion de livres en C++ avec Qt et SQLite. Elle a trois onglets : Livres, Adherents et Emprunts.
 
-Le point de depart est `main.cpp`. Il cree l'application Qt avec `QApplication`, puis la fenetre principale avec `MainWindow w;`. Ensuite, `w.show()` affiche la fenetre et `QApplication::exec()` lance la boucle des evenements. La fenetre est donc creee avant `show()` : `show()` sert seulement a l'afficher.
+Le point de depart est `main.cpp`. Il cree l'application Qt avec `QApplication`, puis la fenetre principale avec `MainWindow w;`. Ensuite, `w.show()` affiche la fenetre et `QApplication::exec()` lance la boucle des evenements.
 
-La classe `MainWindow` represente la fenetre. Elle possede un membre `Database db`, donc la connexion a la base de donnees vit aussi longtemps que la fenetre. Dans le constructeur, on prepare les widgets avec `ui->setupUi(this)`, on relie les boutons aux fonctions avec `connect()`, puis on ouvre la base et on cree la table `Livres` si elle n'existe pas.
+La classe `MainWindow` represente la fenetre et fait tout le travail : l'interface, les boutons, et les requetes SQL. Il n'y a pas de classe intermediaire pour la base de donnees : la connexion `QSqlDatabase db` est un membre de `MainWindow`, ouverte dans le constructeur, qui cree aussi les tables `Livres`, `Adherents` et `Emprunts` si elles n'existent pas. C'est un choix volontaire de simplicite.
 
-La classe `Livre` represente un livre. Ses attributs sont prives : `idLivre`, `titreLivre`, `auteurLivre` et `disponible`. On y accede avec des getters et des setters. La methode `estValide()` verifie que le titre et l'auteur ne sont pas vides. La methode `getDisponibiliteTexte()` transforme le booleen en `"Oui"` ou `"Non"` pour le tableau et la base.
+La classe `Livre` represente un livre : `idLivre`, `titreLivre`, `auteurLivre` et `disponible`, tous prives, avec getters/setters. `estValide()` verifie que le titre et l'auteur ne sont pas vides. `Adherent` suit exactement le meme modele (`id`, `nom`, `prenom`, `email`), et `Emprunt` contient `idLivre`, `idAdherent`, `dateEmprunt` et `dateRetour` (vide tant que le livre n'est pas retourne).
 
-La classe `Database` gere la connexion SQLite et les requetes. Elle a une methode `ouvrir()` pour ouvrir le fichier `livres.db`, `creerTables()` pour creer la table, `ajouterLivre()` pour inserer un livre et `supprimerLivre()` pour supprimer un livre avec son id. Les requetes utilisent `prepare()` et `bindValue()` pour remplir les parametres. Si une requete echoue, le message d'erreur est garde dans `erreur` et affiche dans le label de la fenetre.
+Chaque bouton lance sa requete directement dans son slot avec `QSqlQuery`, `prepare()` et `bindValue()`. Chaque onglet affiche sa table avec un `QSqlQueryModel` relie a un `QTableView`.
 
-Quand on clique sur Submit, on lit le titre et l'auteur, on verifie qu'ils ne sont pas vides, on verifie qu'une disponibilite est choisie, puis on cree un objet `Livre`. Ensuite, on appelle `db.ajouterLivre(livre)`, on rafraichit le tableau et on vide le formulaire.
+## Le flux d'un emprunt
 
-Pour afficher les livres, `MainWindow` utilise un `QSqlQueryModel` avec la requete `SELECT * FROM Livres`. Le modele est relie au `QTableView` avec `ui->tableView->setModel(modele)`.
+1. L'utilisateur choisit un livre disponible et un adherent dans l'onglet Emprunts (la date d'emprunt est celle d'aujourd'hui, automatiquement).
+2. Le slot `onEmprunterClicked()` verifie que le livre existe et est disponible, et que l'adherent existe. Si tout est bon, il insere l'emprunt puis passe le livre en `Non` avec un `UPDATE`.
+3. Quand le livre revient, on selectionne l'emprunt et on clique sur Retourner : le slot remplit la date de retour avec aujourd'hui et repasse le livre en `Oui`.
 
-Pour supprimer un livre, on prend la cellule selectionnee avec `currentIndex()`. On lit l'Id dans la colonne 0 avec `sibling(index.row(), 0)`. On convertit la valeur en entier, puis on appelle `db.supprimerLivre(id)`. Apres la suppression, on rafraichit le tableau.
-
-J'ai separe le projet en trois parties : l'interface avec `MainWindow`, les donnees avec `Livre`, et la base de donnees avec `Database`. Cela rend le code plus lisible et plus facile a modifier.
+Regles de protection : impossible d'emprunter un livre deja emprunte, et impossible de supprimer un livre ou un adherent qui a un emprunt en cours. Le message d'erreur s'affiche dans le label de l'onglet.
 
 ## Ce que je montre pendant la demo
 
-1. Lancer l'application.
-2. Montrer que la base est ouverte et que la table existe.
-3. Ajouter un livre avec un titre, un auteur et une disponibilite.
-4. Montrer le livre dans le tableau.
-5. Cliquer sur une autre colonne que l'Id, puis supprimer le livre.
-6. Montrer que la ligne disparait.
-7. Ouvrir `livre.h`, `database.h` et `mainwindow.h` pour expliquer les classes.
+1. Lancer l'application, montrer les trois tables creees.
+2. Onglet Livres : ajouter un livre, le voir dans le tableau.
+3. Onglet Adherents : ajouter un adherent.
+4. Onglet Emprunts : emprunter le livre, montrer qu'il passe en `Non` dans l'onglet Livres.
+5. Essayer de le supprimer pendant l'emprunt : refuse. Le retourner, puis supprimer.
+6. Ouvrir `livre.h`, `adherent.h`, `emprunt.h` et `mainwindow.h/.cpp` pour expliquer les classes et les requetes dans les slots.
 
 ## Questions probables
 
-### Pourquoi `Database` est un membre de `MainWindow` ?
+### Pourquoi la connexion est un membre de `MainWindow` ?
+Parce qu'elle doit rester ouverte pendant toute la duree de vie de la fenetre. Si elle etait une variable locale dans le constructeur, elle serait fermee a la fin du constructeur et les boutons ne pourraient plus l'utiliser.
 
-Parce que la connexion doit rester ouverte pendant toute la duree de vie de la fenetre. Si `Database` etait une variable locale dans le constructeur, elle serait detruite a la fin du constructeur et les boutons n'auraient plus acces a la base.
+### Pourquoi pas une classe `Database` separee ?
+Pour garder le projet simple : les requetes sont dans les slots de `MainWindow`, donc tout le code est au meme endroit. La contrepartie, a dire honnetement : `MainWindow` melange interface et acces aux donnees, donc ce code n'est pas reutilisable tel quel dans un autre projet. Les classes metier `Livre`/`Adherent`/`Emprunt`, elles, restent separees et reutilisables.
 
-### Pourquoi utiliser une classe `Livre` au lieu de passer des `QString` ?
+### Pourquoi des classes `Livre`, `Adherent`, `Emprunt` ?
+Pour regrouper les donnees dans un seul objet, cacher les attributs avec `private`, et mettre la validation dans `estValide()`. C'est de l'encapsulation, et le meme modele est repete pour les trois entites, ce qui rend le code coherent.
 
-Pour regrouper les donnees d'un livre dans un seul objet, cacher les attributs avec `private`, et mettre la validation dans `estValide()`. C'est de l'encapsulation.
+### Comment la suppression sait quel enregistrement supprimer ?
+`getIdSelectionne()` lit la cellule selectionnee avec `currentIndex()`, prend la colonne 0 (l'Id) avec `sibling(index.row(), 0)`, et cet Id est envoye dans le `DELETE`.
 
-### Pourquoi `QSqlQueryModel` ?
+### Comment l'emprunt empeche les doublons ?
+Le slot relit la disponibilite du livre avant l'insertion. Si elle n'est pas `Oui`, l'emprunt est refuse avec un message. Apres l'insertion, la disponibilite passe a `Non`, donc un deuxieme emprunt est refuse aussi. Le retour refait l'inverse.
 
-Parce que le tableau doit seulement afficher le resultat d'un `SELECT`. `QSqlQueryModel` fait ce travail directement. Pour un projet plus grand, on pourrait creer un modele personnalise avec une liste d'objets `Livre`, mais ce n'est pas necessaire ici.
-
-### Comment la suppression sait quel livre supprimer ?
-
-`currentIndex()` donne la cellule selectionnee. `sibling(index.row(), 0)` prend la meme ligne mais la colonne 0, qui est l'Id. Cet Id est envoye dans `DELETE FROM Livres WHERE Id = :id`.
-
-### A quoi sert `connect()` ?
-
-`connect()` relie un signal a un slot. Par exemple, le signal `clicked` du bouton Submit appelle la fonction `onAddClicked()`. C'est le systeme de signal/slot de Qt.
-
-### Pourquoi `prepare()` et `bindValue()` ?
-
-Pour separer la requete SQL des valeurs saisies. Les valeurs ne sont pas collees directement dans la chaine SQL, ce qui evite les problemes avec les apostrophes et les injections SQL.
+### Pourquoi pas de cles etrangeres dans SQLite ?
+SQLite ne les active pas par defaut (`PRAGMA foreign_keys`). Ici, les controles sont faits dans les slots (existence du livre/adherent, emprunt en cours) : c'est visible dans le code et suffisant pour une application mono-utilisateur.
 
 ### Pourquoi SQLite ?
-
-Parce que c'est une base de donnees dans un simple fichier. Il n'y a pas de serveur a installer, ce qui est pratique pour une application desktop.
+C'est une base de donnees dans un simple fichier, sans serveur a installer : pratique pour une application desktop.
 
 ### Quels concepts OOP sont utilises ?
-
-- Encapsulation : les attributs de `Livre` sont prives.
-- Abstraction : `Database` cache les details de la connexion et des requetes.
-- Composition : `MainWindow` contient un objet `Database`.
-- Separation des responsabilites : l'interface, les donnees et la base sont dans des classes differentes.
-
-### Pourquoi `#pragma once` ?
-
-Pour eviter qu'un fichier d'en-tete soit inclus plusieurs fois dans la meme compilation. Sans cela, on peut avoir des erreurs de redefinition.
+- Encapsulation : attributs prives dans `Livre`, `Adherent`, `Emprunt`, validation dans `estValide()`.
+- Hereditage : `MainWindow` herite de `QMainWindow` et redefinit ses slots.
+- Composition : `MainWindow` contient la connexion `QSqlDatabase` et les modeles des tableaux.
+- Le choix est assume : pas de classe d'abstraction pour la base, pour garder le code simple et lisible en un seul fichier (`mainwindow.cpp`).
 
 ## Limites du projet
 
-- Il n'y a pas encore de modification d'un livre.
-- Les onglets Adherants et Emprunts ne sont pas encore implementes.
-- Le tableau lit directement la base avec `QSqlQueryModel`, donc il ne cree pas un objet `Livre` pour chaque ligne.
-
-Si le professeur demande ces points, il faut repondre honnetement : ce sont les prochaines etapes. Il vaut mieux dire ce qui est fait et ce qui reste que de pretendre que tout est termine.
+- `MainWindow` fait a la fois l'interface et les requetes SQL : pas de reutilisation ni de test de la logique sans ouvrir la fenetre (c'est le prix de la simplicite).
+- Pas de modification d'un livre/adherent apres creation (ajout et suppression seulement).
+- Dans l'onglet Emprunts, le livre et l'adherent sont choisis par leurs Ids (spinboxes).
+- La date d'emprunt est toujours aujourd'hui ; on ne peut pas saisir une date manuellement.
+- Le tableau lit la base avec `QSqlQueryModel`, donc il ne cree pas un objet `Livre`/`Adherent`/`Emprunt` pour chaque ligne a l'affichage.
 
 ## Resume a retenir
 
 - `main.cpp` cree l'application et la fenetre.
-- `MainWindow` gere l'interface et possede `Database`.
-- `Livre` represente les donnees d'un livre.
-- `Database` gere SQLite et les requetes.
-- `QSqlQueryModel` affiche le resultat du `SELECT`.
+- `MainWindow` gere l'interface et parle directement a SQLite (membre `QSqlDatabase db`).
+- `Livre`, `Adherent`, `Emprunt` representent les donnees, avec encapsulation.
+- Un emprunt passe le livre en `Non`, un retour le repasse en `Oui`.
 - La suppression utilise l'Id de la ligne selectionnee.
-- Le projet separe l'interface, les donnees et la base.
