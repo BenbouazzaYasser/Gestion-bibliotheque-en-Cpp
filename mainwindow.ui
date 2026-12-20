@@ -321,7 +321,7 @@ color: rgb(255, 255, 255);</string>
      <widget class="QPushButton" name="emprunter">
       <property name="geometry">
        <rect>
-        <x>540</x>
+        <x>615</x>
         <y>90</y>
         <width>111</width>
         <height>31</height>
@@ -393,17 +393,56 @@ background-color: rgb(0, 85, 0);</string>
        <number>9999</number>
       </property>
      </widget>
-     <widget class="QLabel" name="labelDate">
+     <widget class="QLabel" name="labelDateEmprunt">
       <property name="geometry">
        <rect>
         <x>50</x>
         <y>97</y>
-        <width>401</width>
+        <width>91</width>
         <height>20</height>
        </rect>
       </property>
       <property name="text">
-       <string>Date d'emprunt : aujourd'hui (automatique)</string>
+       <string>DateEmprunt</string>
+      </property>
+     </widget>
+     <widget class="QLineEdit" name="dateEmprunt">
+      <property name="geometry">
+       <rect>
+        <x>150</x>
+        <y>90</y>
+        <width>171</width>
+        <height>31</height>
+       </rect>
+      </property>
+      <property name="placeholderText">
+       <string>yyyy-MM-dd</string>
+      </property>
+     </widget>
+     <widget class="QLabel" name="labelDateRetour">
+      <property name="geometry">
+       <rect>
+        <x>335</x>
+        <y>97</y>
+        <width>91</width>
+        <height>20</height>
+       </rect>
+      </property>
+      <property name="text">
+       <string>DateRetour</string>
+      </property>
+     </widget>
+     <widget class="QLineEdit" name="dateRetour">
+      <property name="geometry">
+       <rect>
+        <x>435</x>
+        <y>90</y>
+        <width>165</width>
+        <height>31</height>
+       </rect>
+      </property>
+      <property name="placeholderText">
+       <string>vide = aujourd'hui</string>
       </property>
      </widget>
      <widget class="QLabel" name="labelEmprunt">

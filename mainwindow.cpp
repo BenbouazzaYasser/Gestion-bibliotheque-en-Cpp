@@ -21,6 +21,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     connect(ui->emprunter, &QPushButton::clicked, this, &MainWindow::onEmprunterClicked);
     connect(ui->retourner, &QPushButton::clicked, this, &MainWindow::onRetournerClicked);
 
+    // La date d'emprunt est pre-remplie avec aujourd'hui (modifiable dans le champ).
+    ui->dateEmprunt->setText(QDate::currentDate().toString("yyyy-MM-dd"));
+
     // --- Ouverture de la base SQLite (fichier livres.db) ---
     db = QSqlDatabase::addDatabase("QSQLITE"); // QSQLITE = le pilote Qt pour SQLite.
     db.setDatabaseName("livres.db");
@@ -32,8 +35,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
         QSqlQuery query(db);
         bool tablesOk = query.exec("CREATE TABLE IF NOT EXISTS Livres(Id INTEGER PRIMARY KEY AUTOINCREMENT, Titre TEXT, Auteur TEXT, Disponibilite TEXT);")
                         && query.exec("CREATE TABLE IF NOT EXISTS Adherents(Id INTEGER PRIMARY KEY AUTOINCREMENT, Nom TEXT, Prenom TEXT, Email TEXT);")
+                        // DateRetourPrevue = date de retour prevue a l'emprunt.
                         // DateRetour reste vide tant que le livre n'est pas retourne.
-                        && query.exec("CREATE TABLE IF NOT EXISTS Emprunts(Id INTEGER PRIMARY KEY AUTOINCREMENT, IdLivre INTEGER, IdAdherent INTEGER, DateEmprunt TEXT, DateRetour TEXT);");
+                        && query.exec("CREATE TABLE IF NOT EXISTS Emprunts(Id INTEGER PRIMARY KEY AUTOINCREMENT, IdLivre INTEGER, IdAdherent INTEGER, DateEmprunt TEXT, DateRetourPrevue TEXT, DateRetour TEXT);");
 
         if (!tablesOk) {
             ui->label->setText("db not created: " + query.lastError().text());
@@ -248,9 +252,18 @@ void MainWindow::onEmprunterClicked()
 {
     int idLivre = ui->spinLivre->value();
     int idAdherent = ui->spinAdherent->value();
-    QString aujourdhui = QDate::currentDate().toString("yyyy-MM-dd");
 
-    Emprunt emprunt(idLivre, idAdherent, aujourdhui);
+    // Date d'emprunt : lue dans le champ (pre-rempli avec aujourd'hui). Vide = aujourd'hui.
+    QString dateEmp = ui->dateEmprunt->text().trimmed();
+    if (dateEmp.isEmpty()) {
+        dateEmp = QDate::currentDate().toString("yyyy-MM-dd");
+    }
+    if (!QDate::fromString(dateEmp, "yyyy-MM-dd").isValid()) {
+        ui->labelEmprunt->setText("Date d'emprunt invalide (format yyyy-MM-dd).");
+        return;
+    }
+
+    Emprunt emprunt(idLivre, idAdherent, dateEmp);
 
     if (!emprunt.estValide()) {
         ui->labelEmprunt->setText("Ids de livre et d'adherent invalides.");
@@ -289,12 +302,20 @@ void MainWindow::onEmprunterClicked()
         return;
     }
 
-    // 3) On insere l'emprunt (sans date de retour pour l'instant).
+    // Date de retour prevue : lue dans le champ DateRetour. Vide = pas de date prevue.
+    QString dateRetPrevue = ui->dateRetour->text().trimmed();
+    if (!dateRetPrevue.isEmpty() && !QDate::fromString(dateRetPrevue, "yyyy-MM-dd").isValid()) {
+        ui->labelEmprunt->setText("Date de retour prevue invalide (format yyyy-MM-dd).");
+        return;
+    }
+
+    // 3) On insere l'emprunt (DateRetour reste vide tant que le livre n'est pas retourne).
     QSqlQuery query(db);
-    query.prepare("INSERT INTO Emprunts(IdLivre, IdAdherent, DateEmprunt, DateRetour) VALUES(:idLivre, :idAdherent, :dateEmprunt, '')");
+    query.prepare("INSERT INTO Emprunts(IdLivre, IdAdherent, DateEmprunt, DateRetourPrevue, DateRetour) VALUES(:idLivre, :idAdherent, :dateEmprunt, :dateRetourPrevue, '')");
     query.bindValue(":idLivre", idLivre);
     query.bindValue(":idAdherent", idAdherent);
-    query.bindValue(":dateEmprunt", aujourdhui);
+    query.bindValue(":dateEmprunt", dateEmp);
+    query.bindValue(":dateRetourPrevue", dateRetPrevue);
 
     if (!query.exec()) {
         ui->labelEmprunt->setText(query.lastError().text());
@@ -346,10 +367,19 @@ void MainWindow::onRetournerClicked()
 
     int idLivre = check.value(0).toInt();
 
-    // 2) On remplit la date de retour avec aujourd'hui (format yyyy-MM-dd).
+    // 2) Date de retour : lue dans le champ DateRetour. Vide = aujourd'hui.
+    QString dateRet = ui->dateRetour->text().trimmed();
+    if (dateRet.isEmpty()) {
+        dateRet = QDate::currentDate().toString("yyyy-MM-dd");
+    }
+    if (!QDate::fromString(dateRet, "yyyy-MM-dd").isValid()) {
+        ui->labelEmprunt->setText("Date de retour invalide (format yyyy-MM-dd).");
+        return;
+    }
+
     QSqlQuery query(db);
     query.prepare("UPDATE Emprunts SET DateRetour = :dateRetour WHERE Id = :id");
-    query.bindValue(":dateRetour", QDate::currentDate().toString("yyyy-MM-dd"));
+    query.bindValue(":dateRetour", dateRet);
     query.bindValue(":id", id);
 
     if (!query.exec()) {
@@ -369,6 +399,7 @@ void MainWindow::onRetournerClicked()
 
     rafraichirEmprunts();
     rafraichirLivres();
+    ui->dateRetour->clear();
     ui->labelEmprunt->setText("Livre retourne.");
 }
 
