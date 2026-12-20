@@ -1,20 +1,8 @@
 #include "emprunt.h"
 
-// Constructeur vide : on met des valeurs par defaut.
-Emprunt::Emprunt()
-    : idEmprunt(-1), idLivre(-1), idAdherent(-1), dateEmprunt(""), dateRetour("")
-{
-}
-
-// Cree un nouvel emprunt. L'id reste -1 tant que la base ne l'a pas enregistre.
+// Constructeur : nouvel objet. L'id reste -1 tant que la base ne l'a pas enregistre.
 Emprunt::Emprunt(int livre, int adherent, QString dateEmp, QString dateRet)
     : idEmprunt(-1), idLivre(livre), idAdherent(adherent), dateEmprunt(dateEmp), dateRetour(dateRet)
-{
-}
-
-// Cree un emprunt qui existe deja dans la base.
-Emprunt::Emprunt(int id, int livre, int adherent, QString dateEmp, QString dateRet)
-    : idEmprunt(id), idLivre(livre), idAdherent(adherent), dateEmprunt(dateEmp), dateRetour(dateRet)
 {
 }
 

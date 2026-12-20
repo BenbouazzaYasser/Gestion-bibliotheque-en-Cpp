@@ -1,20 +1,8 @@
 #include "livre.h"
 
-// Constructeur vide : on met des valeurs par defaut.
-Livre::Livre()
-    : idLivre(-1), titreLivre(""), auteurLivre(""), disponible(true)
-{
-}
-
-// Cree un nouveau livre. L'id reste -1 tant que la base ne l'a pas enregistre.
+// Constructeur : nouvel objet. L'id reste -1 tant que la base ne l'a pas enregistre.
 Livre::Livre(QString titre, QString auteur, bool dispo)
     : idLivre(-1), titreLivre(titre), auteurLivre(auteur), disponible(dispo)
-{
-}
-
-// Cree un livre qui existe deja dans la base.
-Livre::Livre(int id, QString titre, QString auteur, bool dispo)
-    : idLivre(id), titreLivre(titre), auteurLivre(auteur), disponible(dispo)
 {
 }
 

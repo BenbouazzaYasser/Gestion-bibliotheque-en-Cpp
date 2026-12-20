@@ -13,14 +13,8 @@ private:
     QString emailAdherent; // Email (optionnel).
 
 public:
-    // Cree un adherent vide.
-    Adherent();
-
     // Cree un nouvel adherent. L'id sera donne par la base plus tard.
     Adherent(QString nom, QString prenom, QString email);
-
-    // Cree un adherent deja present dans la base.
-    Adherent(int id, QString nom, QString prenom, QString email);
 
     // Getters : on lit les valeurs privees.
     int getId();

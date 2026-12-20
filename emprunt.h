@@ -14,14 +14,8 @@ private:
     QString dateRetour;     // Date de retour. Vide = pas encore retourne.
 
 public:
-    // Cree un emprunt vide.
-    Emprunt();
-
     // Cree un nouvel emprunt. L'id sera donne par la base plus tard.
     Emprunt(int livre, int adherent, QString dateEmp, QString dateRet = "");
-
-    // Cree un emprunt deja present dans la base.
-    Emprunt(int id, int livre, int adherent, QString dateEmp, QString dateRet);
 
     // Getters : on lit les valeurs privees.
     int getId();

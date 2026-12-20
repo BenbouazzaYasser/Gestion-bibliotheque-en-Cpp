@@ -1,20 +1,8 @@
 #include "adherent.h"
 
-// Constructeur vide : on met des valeurs par defaut.
-Adherent::Adherent()
-    : idAdherent(-1), nomAdherent(""), prenomAdherent(""), emailAdherent("")
-{
-}
-
-// Cree un nouvel adherent. L'id reste -1 tant que la base ne l'a pas enregistre.
+// Constructeur : nouvel objet. L'id reste -1 tant que la base ne l'a pas enregistre.
 Adherent::Adherent(QString nom, QString prenom, QString email)
     : idAdherent(-1), nomAdherent(nom), prenomAdherent(prenom), emailAdherent(email)
-{
-}
-
-// Cree un adherent qui existe deja dans la base.
-Adherent::Adherent(int id, QString nom, QString prenom, QString email)
-    : idAdherent(id), nomAdherent(nom), prenomAdherent(prenom), emailAdherent(email)
 {
 }
 
