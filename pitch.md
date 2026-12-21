@@ -63,7 +63,7 @@ C'est une base de donnees dans un simple fichier, sans serveur a installer : pra
 - `MainWindow` fait a la fois l'interface et les requetes SQL : pas de reutilisation ni de test de la logique sans ouvrir la fenetre (c'est le prix de la simplicite).
 - Pas de modification d'un livre/adherent apres creation (ajout et suppression seulement).
 - Dans l'onglet Emprunts, le livre et l'adherent sont choisis par leurs Ids (spinboxes).
-- Les dates s'ecrivent au format `yyyy-MM-dd` : `DateEmprunt` est pre-remplie avec aujourd'hui mais modifiable, `DateRetour` est optionnelle (vide = aujourd'hui quand on retourne le livre).
+- Les dates s'ecrivent au format `yyyy-MM-dd` : `DateEmprunt` est pre-remplie avec aujourd'hui mais modifiable, `DateRetour` (champ du formulaire) sert de date de retour prevue a l'emprunt, et la date de retour effective est toujours la date du jour quand on clique sur Retourner.
 - Le tableau lit la base avec `QSqlQueryModel`, donc il ne cree pas un objet `Livre`/`Adherent`/`Emprunt` pour chaque ligne a l'affichage.
 
 ## Resume a retenir

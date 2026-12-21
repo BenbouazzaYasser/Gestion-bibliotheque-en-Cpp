@@ -367,15 +367,8 @@ void MainWindow::onRetournerClicked()
 
     int idLivre = check.value(0).toInt();
 
-    // 2) Date de retour : lue dans le champ DateRetour. Vide = aujourd'hui.
-    QString dateRet = ui->dateRetour->text().trimmed();
-    if (dateRet.isEmpty()) {
-        dateRet = QDate::currentDate().toString("yyyy-MM-dd");
-    }
-    if (!QDate::fromString(dateRet, "yyyy-MM-dd").isValid()) {
-        ui->labelEmprunt->setText("Date de retour invalide (format yyyy-MM-dd).");
-        return;
-    }
+    // 2) Date de retour : toujours la date du jour.
+    QString dateRet = QDate::currentDate().toString("yyyy-MM-dd");
 
     QSqlQuery query(db);
     query.prepare("UPDATE Emprunts SET DateRetour = :dateRetour WHERE Id = :id");
