@@ -55,9 +55,11 @@ private:
     // Lit l'Id (colonne 0) de la ligne selectionnee dans un tableau. -1 si rien/illisible.
     int getIdSelectionne(QTableView *table);
 
-    // Compte les emprunts en cours (date de retour vide) pour un livre ou un adherent.
-    // colonne = "IdLivre" ou "IdAdherent". erreur est mis a jour si la requete echoue.
-    int compterEmpruntsEnCours(const QString &colonne, int id, QString &erreur);
+    // Compte les emprunts en cours (date de retour vide) pour un livre. -1 si erreur.
+    int compterEmpruntsLivreEnCours(int id, QString &erreur);
+
+    // Compte les emprunts en cours (date de retour vide) pour un adherent. -1 si erreur.
+    int compterEmpruntsAdherentEnCours(int id, QString &erreur);
 
     Ui::MainWindow *ui;              // Les widgets de Qt Designer.
     QSqlDatabase db;                 // La connexion SQLite (ouverte ici, directement).

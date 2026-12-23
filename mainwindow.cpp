@@ -135,11 +135,26 @@ int MainWindow::getIdSelectionne(QTableView *table)
     return id;
 }
 
-// Compte les emprunts non retournes pour un livre ou un adherent. -1 si erreur.
-int MainWindow::compterEmpruntsEnCours(const QString &colonne, int id, QString &erreur)
+// Compte les emprunts non retournes pour un livre. -1 si erreur.
+int MainWindow::compterEmpruntsLivreEnCours(int id, QString &erreur)
 {
     QSqlQuery query(db);
-    query.prepare("SELECT COUNT(*) FROM Emprunts WHERE " + colonne + " = :id AND (DateRetour IS NULL OR DateRetour = '')");
+    query.prepare("SELECT COUNT(*) FROM Emprunts WHERE IdLivre = :id AND (DateRetour IS NULL OR DateRetour = '')");
+    query.bindValue(":id", id);
+
+    if (!query.exec() || !query.next()) {
+        erreur = query.lastError().text();
+        return -1;
+    }
+
+    return query.value(0).toInt();
+}
+
+// Compte les emprunts non retournes pour un adherent. -1 si erreur.
+int MainWindow::compterEmpruntsAdherentEnCours(int id, QString &erreur)
+{
+    QSqlQuery query(db);
+    query.prepare("SELECT COUNT(*) FROM Emprunts WHERE IdAdherent = :id AND (DateRetour IS NULL OR DateRetour = '')");
     query.bindValue(":id", id);
 
     if (!query.exec() || !query.next()) {
@@ -160,7 +175,7 @@ void MainWindow::onSupprimerLivreClicked()
 
     // Pas de suppression pendant un emprunt en cours.
     QString erreur;
-    int enCours = compterEmpruntsEnCours("IdLivre", id, erreur);
+    int enCours = compterEmpruntsLivreEnCours(id, erreur);
     if (enCours < 0) {
         ui->label->setText(erreur);
         return;
@@ -224,7 +239,7 @@ void MainWindow::onSupprimerAdherentClicked()
     }
 
     QString erreur;
-    int enCours = compterEmpruntsEnCours("IdAdherent", id, erreur);
+    int enCours = compterEmpruntsAdherentEnCours(id, erreur);
     if (enCours < 0) {
         ui->labelAdherent->setText(erreur);
         return;
