@@ -6,8 +6,10 @@
 #include <QSqlQueryModel>
 #include <QString>
 #include <QTableView>
+#include <QLabel>
 
 #include "adherent.h"
+#include "element.h"
 #include "emprunt.h"
 #include "livre.h"
 
@@ -51,6 +53,10 @@ private:
     void rafraichirLivres();
     void rafraichirAdherents();
     void rafraichirEmprunts();
+
+    // Verifie un Element (Livre, Adherent ou Emprunt) et affiche son messageErreur()
+    // dans le label s'il n'est pas valide. Renvoie true si l'element est valide.
+    bool verifier(Element &element, QLabel *label);
 
     // Lit l'Id (colonne 0) de la ligne selectionnee dans un tableau. -1 si rien/illisible.
     int getIdSelectionne(QTableView *table);

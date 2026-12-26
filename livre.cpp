@@ -81,6 +81,21 @@ bool Livre::estValide()
     return true;
 }
 
+// Message affiche quand estValide() renvoie false.
+QString Livre::messageErreur()
+{
+    if (titreLivre.trimmed().isEmpty()) {
+        return "Titre obligatoire.";
+    }
+
+    if (auteurLivre.trimmed().isEmpty()) {
+        return "Auteur obligatoire.";
+    }
+
+    // Aucun probleme : pas de message.
+    return "";
+}
+
 // Transforme le bool en texte, car la colonne de la base est en TEXT.
 QString Livre::getDisponibiliteTexte()
 {

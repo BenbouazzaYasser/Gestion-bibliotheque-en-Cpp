@@ -1,10 +1,10 @@
 // #pragma once evite d'inclure ce fichier plusieurs fois dans la meme compilation.
 #pragma once
 
-#include <QString>
+#include "element.h"
 
 // Un emprunt de livre par un adherent.
-class Emprunt
+class Emprunt : public Element
 {
 private:
     int idEmprunt;          // Id dans la base. -1 = pas encore enregistre.
@@ -37,8 +37,11 @@ public:
     void setDateEmprunt(QString dateEmp);
     void setDateRetour(QString dateRet);
 
-    // true si les ids sont positifs et la date d'emprunt presente.
-    bool estValide();
+    // true si les ids sont positifs et la date d'emprunt presente (redefinit Element).
+    bool estValide() override;
+
+    // Message d'erreur quand estValide() est false (redefinit Element).
+    QString messageErreur() override;
 
     // true si le livre n'a pas encore ete retourne.
     bool estEnCours();

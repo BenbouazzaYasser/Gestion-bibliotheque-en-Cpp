@@ -8,7 +8,11 @@ Le point de depart est `main.cpp`. Il cree l'application Qt avec `QApplication`,
 
 La classe `MainWindow` represente la fenetre et fait tout le travail : l'interface, les boutons, et les requetes SQL. Il n'y a pas de classe intermediaire pour la base de donnees : la connexion `QSqlDatabase db` est un membre de `MainWindow`, ouverte dans le constructeur, qui cree aussi les tables `Livres`, `Adherents` et `Emprunts` si elles n'existent pas. C'est un choix volontaire de simplicite.
 
-La classe `Livre` represente un livre : `idLivre`, `titreLivre`, `auteurLivre` et `disponible`, tous prives, avec getters/setters. `estValide()` verifie que le titre et l'auteur ne sont pas vides. `Adherent` suit exactement le meme modele (`id`, `nom`, `prenom`, `email`), et `Emprunt` contient `idLivre`, `idAdherent`, `dateEmprunt` et `dateRetour` (vide tant que le livre n'est pas retourne).
+La classe abstraite `Element` (dans `element.h`) est la base commune : elle declare deux methodes virtuelles pures, `estValide()` et `messageErreur()`. `Livre`, `Adherent` et `Emprunt` en heritent (`class Livre : public Element`) et redefinissent ces deux methodes (`override`).
+
+La classe `Livre` represente un livre : `idLivre`, `titreLivre`, `auteurLivre` et `disponible`, tous prives, avec getters/setters. `estValide()` verifie que le titre et l'auteur ne sont pas vides, et `messageErreur()` renvoie le texte d'erreur correspondant. `Adherent` suit exactement le meme modele (`id`, `nom`, `prenom`, `email`), et `Emprunt` contient `idLivre`, `idAdherent`, `dateEmprunt` et `dateRetour` (vide tant que le livre n'est pas retourne), avec en plus `estEnCours()`.
+
+Cote `MainWindow`, `verifier(Element&, QLabel*)` prend n'importe quel `Element` par reference : si `estValide()` est false, elle affiche `messageErreur()` dans le label. Les slots `onAddClicked()`, `onAddAdherentClicked()` et `onEmprunterClicked()` l'appellent avec un `Livre`, un `Adherent` ou un `Emprunt` : c'est le polymorphisme.
 
 Chaque bouton lance sa requete directement dans son slot avec `QSqlQuery`, `prepare()` et `bindValue()`. Chaque onglet affiche sa table avec un `QSqlQueryModel` relie a un `QTableView`.
 
@@ -54,7 +58,9 @@ C'est une base de donnees dans un simple fichier, sans serveur a installer : pra
 
 ### Quels concepts OOP sont utilises ?
 - Encapsulation : attributs prives dans `Livre`, `Adherent`, `Emprunt`, validation dans `estValide()`.
-- Hereditage : `MainWindow` herite de `QMainWindow` et redefinit ses slots.
+- Abstraction et heritage : `Element` est abstraite (`estValide()` et `messageErreur()` virtuelles pures), et `Livre`, `Adherent`, `Emprunt` en heritent.
+- Polymorphisme : `MainWindow::verifier(Element&, QLabel*)` traite les trois classes de la meme facon via `Element&`.
+- Heritage : `MainWindow` herite de `QMainWindow` et redefinit ses slots.
 - Composition : `MainWindow` contient la connexion `QSqlDatabase` et les modeles des tableaux.
 - Le choix est assume : pas de classe d'abstraction pour la base, pour garder le code simple et lisible en un seul fichier (`mainwindow.cpp`).
 

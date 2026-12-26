@@ -82,8 +82,8 @@ void MainWindow::onAddClicked()
     // On cree un Livre avec les valeurs du formulaire.
     Livre livre(titre, auteur, dispo);
 
-    if (!livre.estValide()) {
-        ui->label->setText("Titre et auteur obligatoires.");
+    // Validation polymorphe : verifier() affiche messageErreur() du Livre si besoin.
+    if (!verifier(livre, ui->label)) {
         return;
     }
 
@@ -104,6 +104,18 @@ void MainWindow::onAddClicked()
     ui->titre->clear();
     ui->auteur->clear();
     ui->label->setText("Livre ajoute.");
+}
+
+// Affiche le message d'erreur de l'element dans le label s'il n'est pas valide.
+// Prend un Element& : fonctionne pour Livre, Adherent et Emprunt (polymorphisme).
+bool MainWindow::verifier(Element &element, QLabel *label)
+{
+    if (element.estValide()) {
+        return true;
+    }
+
+    label->setText(element.messageErreur());
+    return false;
 }
 
 // On lit l'Id (colonne 0) de la ligne selectionnee.
@@ -188,8 +200,7 @@ void MainWindow::onAddAdherentClicked()
 
     Adherent adherent(nom, prenom, email);
 
-    if (!adherent.estValide()) {
-        ui->labelAdherent->setText("Nom et prenom obligatoires.");
+    if (!verifier(adherent, ui->labelAdherent)) {
         return;
     }
 
@@ -252,8 +263,7 @@ void MainWindow::onEmprunterClicked()
 
     Emprunt emprunt(idLivre, idAdherent, aujourdhui);
 
-    if (!emprunt.estValide()) {
-        ui->labelEmprunt->setText("Ids de livre et d'adherent invalides.");
+    if (!verifier(emprunt, ui->labelEmprunt)) {
         return;
     }
 

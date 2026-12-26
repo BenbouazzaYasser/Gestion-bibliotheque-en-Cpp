@@ -80,3 +80,18 @@ bool Adherent::estValide()
 
     return true;
 }
+
+// Message affiche quand estValide() renvoie false.
+QString Adherent::messageErreur()
+{
+    if (nomAdherent.trimmed().isEmpty()) {
+        return "Nom obligatoire.";
+    }
+
+    if (prenomAdherent.trimmed().isEmpty()) {
+        return "Prenom obligatoire.";
+    }
+
+    // Aucun probleme : pas de message.
+    return "";
+}
