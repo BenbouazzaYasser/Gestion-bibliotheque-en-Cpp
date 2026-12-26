@@ -1,10 +1,10 @@
 // #pragma once evite d'inclure ce fichier plusieurs fois dans la meme compilation.
 #pragma once
 
-#include <QString>
+#include "element.h"
 
 // Un adherent de la bibliotheque.
-class Adherent
+class Adherent : public Element
 {
 private:
     int idAdherent;        // Id dans la base. -1 = pas encore enregistre.
@@ -28,6 +28,9 @@ public:
     void setPrenom(QString prenom);
     void setEmail(QString email);
 
-    // true seulement si le nom et le prenom ne sont pas vides.
-    bool estValide();
+    // true seulement si le nom et le prenom ne sont pas vides (redefinit Element).
+    bool estValide() override;
+
+    // Message d'erreur quand estValide() est false (redefinit Element).
+    QString messageErreur() override;
 };

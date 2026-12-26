@@ -1,10 +1,10 @@
 // #pragma once evite d'inclure ce fichier plusieurs fois dans la meme compilation.
 #pragma once
 
-#include <QString>
+#include "element.h"
 
 // Un livre de la bibliotheque.
-class Livre
+class Livre : public Element
 {
 private:
     int idLivre;          // Id dans la base. -1 = pas encore enregistre.
@@ -28,8 +28,11 @@ public:
     void setAuteur(QString auteur);
     void setDisponible(bool dispo);
 
-    // true seulement si le titre et l'auteur ne sont pas vides.
-    bool estValide();
+    // true seulement si le titre et l'auteur ne sont pas vides (redefinit Element).
+    bool estValide() override;
+
+    // Message d'erreur quand estValide() est false (redefinit Element).
+    QString messageErreur() override;
 
     // Transforme le bool en "Oui" ou "Non" pour le tableau et la base.
     QString getDisponibiliteTexte();

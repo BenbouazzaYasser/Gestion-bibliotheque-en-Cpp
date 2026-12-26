@@ -81,6 +81,21 @@ bool Emprunt::estValide()
     return true;
 }
 
+// Message affiche quand estValide() renvoie false.
+QString Emprunt::messageErreur()
+{
+    if (idLivre <= 0 || idAdherent <= 0) {
+        return "Ids de livre et d'adherent invalides.";
+    }
+
+    if (dateEmprunt.trimmed().isEmpty()) {
+        return "Date d'emprunt obligatoire.";
+    }
+
+    // Aucun probleme : pas de message.
+    return "";
+}
+
 // L'emprunt est en cours tant que la date de retour est vide.
 bool Emprunt::estEnCours()
 {

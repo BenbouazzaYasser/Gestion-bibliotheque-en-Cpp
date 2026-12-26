@@ -15,6 +15,7 @@ SOURCES += \
 
 HEADERS += \
     adherent.h \
+    element.h \
     emprunt.h \
     livre.h \
     mainwindow.h
