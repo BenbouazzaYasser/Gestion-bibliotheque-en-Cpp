@@ -327,9 +327,12 @@ void MainWindow::onEmprunterClicked()
         return;
     }
 
-    // Date de retour prevue : lue dans le champ DateRetour. Vide = pas de date prevue.
+    // Date de retour prevue : lue dans le champ DateRetour. Vide = date du jour.
     QString dateRetPrevue = ui->dateRetour->text().trimmed();
-    if (!dateRetPrevue.isEmpty() && !QDate::fromString(dateRetPrevue, "yyyy-MM-dd").isValid()) {
+    if (dateRetPrevue.isEmpty()) {
+        dateRetPrevue = QDate::currentDate().toString("yyyy-MM-dd");
+    }
+    if (!QDate::fromString(dateRetPrevue, "yyyy-MM-dd").isValid()) {
         ui->labelEmprunt->setText("Date de retour prevue invalide (format yyyy-MM-dd).");
         return;
     }
